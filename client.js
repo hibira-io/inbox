@@ -46,7 +46,8 @@ export function createInboxClient(options = {}) {
   if (!options.token && !options.tokenUrl) throw new Error('createInboxClient: token or tokenUrl is required');
   const doFetch = options.fetch ?? ((...a) => globalThis.fetch(...a));
   const host = options.host ?? DEFAULT_HOST;
-  const base = `${/^https?:\/\//.test(host) ? host : `https://${host}`}/apps/${encodeURIComponent(appId)}/inbox/me`;
+  const appBase = `${/^https?:\/\//.test(host) ? host : `https://${host}`}/apps/${encodeURIComponent(appId)}`;
+  const base = `${appBase}/inbox/me`;
   const pollInterval = options.pollInterval ?? 60000;
 
   let token = null;
@@ -77,14 +78,14 @@ export function createInboxClient(options = {}) {
     return pendingToken;
   }
 
-  async function call(method, path, body, retried = false) {
+  async function call(method, path, body, retried = false, root = base) {
     const t = await getToken(retried);
-    const res = await doFetch(base + path, {
+    const res = await doFetch(root + path, {
       method,
       headers: { Authorization: `Bearer ${t}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (res.status === 401 && !retried && typeof options.token !== 'string') return call(method, path, body, true);
+    if (res.status === 401 && !retried && typeof options.token !== 'string') return call(method, path, body, true, root);
     let data = null;
     try {
       data = await res.json();
@@ -94,6 +95,11 @@ export function createInboxClient(options = {}) {
     if (!res.ok) throw new InboxError(res.status, data?.error ?? `inbox request failed (${res.status})`);
     return data;
   }
+
+  // Notification workflow preferences (the app's preference center).
+  const prefsPath = `${appBase}/notify/me/preferences`;
+  const getPreferences = () => call('GET', '', undefined, false, prefsPath);
+  const setPreferences = (prefs, { replace = false } = {}) => call('PUT', replace ? '?replace=true' : '', prefs, false, prefsPath);
 
   let state = { status: '', items: [], unread: 0, next: '', loading: true, loadingMore: false, error: null, ready: false };
   const listeners = new Set();
@@ -252,6 +258,10 @@ export function createInboxClient(options = {}) {
     unarchive: (ids) => mark(ids, { archived: false }),
     markAllRead: () => mark('all', { read: true }),
     archiveAll: () => mark('all', { archived: true }),
+    /** The user's notification preferences with the app's workflows and channels. */
+    getPreferences,
+    /** Merges prefs into the user's preferences ({ replace: true } replaces them). */
+    setPreferences,
     destroy() {
       generation++;
       listeners.clear();
@@ -261,6 +271,25 @@ export function createInboxClient(options = {}) {
       pusher?.connection?.unbind?.('connected', onConnected);
     },
   };
+}
+
+/**
+ * Whether a preference view allows a workflow's channel, resolved like the
+ * server: the workflow's setting, then its category's, then the channel's,
+ * then on. Critical workflows are always on.
+ */
+export function prefersChannel(view, workflow, channel) {
+  if (workflow.critical) return true;
+  const p = view?.preferences ?? {};
+  const pick = (m) => (m && channel in m ? m[channel] : m && 'all' in m ? m.all : undefined);
+  const w = pick(p.workflows?.[workflow.id]);
+  if (w !== undefined) return w;
+  if (workflow.category) {
+    const c = pick(p.categories?.[workflow.category]);
+    if (c !== undefined) return c;
+  }
+  const ch = pick(p.channels);
+  return ch === undefined ? true : ch;
 }
 
 export { InboxError };

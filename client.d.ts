@@ -1,6 +1,6 @@
-import type { InboxStatus, Notification } from './types.js';
+import type { InboxStatus, Notification, NotifyChannel, PreferenceView, Preferences } from './types.js';
 
-export type { InboxStatus, Notification } from './types.js';
+export type { InboxStatus, Notification, NotifyChannel, PreferenceView, Preferences } from './types.js';
 
 export interface InboxState {
   status: InboxStatus;
@@ -61,6 +61,10 @@ export interface InboxClient {
   unarchive(ids: string[]): Promise<void>;
   markAllRead(): Promise<void>;
   archiveAll(): Promise<void>;
+  /** The user's notification workflow preferences. */
+  getPreferences(): Promise<PreferenceView>;
+  /** Merges prefs into the user's preferences ({ replace: true } replaces them). */
+  setPreferences(prefs: Preferences, options?: { replace?: boolean }): Promise<PreferenceView>;
   destroy(): void;
 }
 
@@ -69,3 +73,6 @@ export declare class InboxError extends Error {
 }
 
 export function createInboxClient(options: InboxClientOptions): InboxClient;
+
+/** Whether view lets workflow reach the user on channel (critical workflows always do). */
+export function prefersChannel(view: PreferenceView, workflow: PreferenceView['workflows'][number], channel: NotifyChannel): boolean;

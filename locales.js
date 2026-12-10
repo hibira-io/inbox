@@ -16,6 +16,13 @@ const en = {
   loadMore: 'Show older',
   error: 'Could not load notifications.',
   retry: 'Try again',
+  prefsTitle: "Notification settings",
+  prefsIntro: "Choose where you get each kind of notification.",
+  channels: {"in_app": "In app", "push": "Push", "email": "Email", "sms": "SMS", "chat": "Chat"},
+  alwaysOn: "Always sent",
+  prefsEmpty: "There is nothing to set yet.",
+  prefsError: "Could not save your choice.",
+  prefsLoadError: "Could not load your settings.",
 };
 
 const zhTW = {
@@ -33,6 +40,13 @@ const zhTW = {
   loadMore: '顯示較舊的通知',
   error: '無法載入通知。',
   retry: '重試',
+  prefsTitle: "通知設定",
+  prefsIntro: "選擇各類通知要從哪裡收到。",
+  channels: {"in_app": "App 內", "push": "推播", "email": "Email", "sms": "簡訊", "chat": "聊天"},
+  alwaysOn: "一定會發送",
+  prefsEmpty: "目前沒有可以設定的項目。",
+  prefsError: "無法儲存你的選擇。",
+  prefsLoadError: "無法載入設定。",
 };
 
 const zhCN = {
@@ -50,6 +64,13 @@ const zhCN = {
   loadMore: '显示更早的通知',
   error: '无法加载通知。',
   retry: '重试',
+  prefsTitle: "通知设置",
+  prefsIntro: "选择各类通知的接收方式。",
+  channels: {"in_app": "应用内", "push": "推送", "email": "邮件", "sms": "短信", "chat": "聊天"},
+  alwaysOn: "始终发送",
+  prefsEmpty: "暂时没有可设置的项目。",
+  prefsError: "无法保存你的选择。",
+  prefsLoadError: "无法加载设置。",
 };
 
 const ja = {
@@ -67,6 +88,13 @@ const ja = {
   loadMore: '以前の通知を表示',
   error: '通知を読み込めませんでした。',
   retry: '再試行',
+  prefsTitle: "通知設定",
+  prefsIntro: "通知の種類ごとに受け取る方法を選べます。",
+  channels: {"in_app": "アプリ内", "push": "プッシュ", "email": "メール", "sms": "SMS", "chat": "チャット"},
+  alwaysOn: "常に送信",
+  prefsEmpty: "設定できる項目はまだありません。",
+  prefsError: "選択を保存できませんでした。",
+  prefsLoadError: "設定を読み込めませんでした。",
 };
 
 const ko = {
@@ -84,6 +112,13 @@ const ko = {
   loadMore: '이전 알림 보기',
   error: '알림을 불러오지 못했습니다.',
   retry: '다시 시도',
+  prefsTitle: "알림 설정",
+  prefsIntro: "알림 종류마다 받을 곳을 고르세요.",
+  channels: {"in_app": "앱 내", "push": "푸시", "email": "이메일", "sms": "SMS", "chat": "채팅"},
+  alwaysOn: "항상 보냄",
+  prefsEmpty: "아직 설정할 항목이 없습니다.",
+  prefsError: "선택을 저장하지 못했습니다.",
+  prefsLoadError: "설정을 불러오지 못했습니다.",
 };
 
 const th = {
@@ -101,6 +136,13 @@ const th = {
   loadMore: 'แสดงรายการก่อนหน้า',
   error: 'โหลดการแจ้งเตือนไม่ได้',
   retry: 'ลองอีกครั้ง',
+  prefsTitle: "การตั้งค่าการแจ้งเตือน",
+  prefsIntro: "เลือกช่องทางที่จะรับการแจ้งเตือนแต่ละประเภท",
+  channels: {"in_app": "ในแอป", "push": "พุช", "email": "อีเมล", "sms": "SMS", "chat": "แชต"},
+  alwaysOn: "ส่งเสมอ",
+  prefsEmpty: "ยังไม่มีอะไรให้ตั้งค่า",
+  prefsError: "บันทึกตัวเลือกไม่ได้",
+  prefsLoadError: "โหลดการตั้งค่าไม่ได้",
 };
 
 const vi = {
@@ -118,6 +160,13 @@ const vi = {
   loadMore: 'Xem thông báo cũ hơn',
   error: 'Không tải được thông báo.',
   retry: 'Thử lại',
+  prefsTitle: "Cài đặt thông báo",
+  prefsIntro: "Chọn nơi nhận từng loại thông báo.",
+  channels: {"in_app": "Trong ứng dụng", "push": "Đẩy", "email": "Email", "sms": "SMS", "chat": "Chat"},
+  alwaysOn: "Luôn gửi",
+  prefsEmpty: "Chưa có gì để cài đặt.",
+  prefsError: "Không lưu được lựa chọn của bạn.",
+  prefsLoadError: "Không tải được cài đặt.",
 };
 
 export const locales = { en, 'zh-TW': zhTW, 'zh-CN': zhCN, ja, ko, th, vi };
@@ -138,6 +187,7 @@ export function labelsFor(locale, overrides) {
     ...overrides,
     tabs: { ...base.tabs, ...overrides.tabs },
     empty: { ...base.empty, ...overrides.empty },
+    channels: { ...base.channels, ...overrides.channels },
   };
 }
 

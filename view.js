@@ -3,6 +3,7 @@
 // thing: el(tag, { class, onClick, ... }, ...children).
 
 import { format } from './locales.js';
+import { prefersChannel } from './client.js';
 
 const ICONS = {
   bell: 'M10 3a5 5 0 0 0-5 5v3l-1.5 2.5h13L15 11V8a5 5 0 0 0-5-5zM8 16a2 2 0 0 0 4 0',
@@ -198,4 +199,73 @@ export function renderBell(el, { unread, open, onToggle }, t) {
     icon(el, 'bell', 20),
     unread > 0 ? el('span', { class: 'hb-in-badge', 'aria-hidden': 'true' }, badgeText(unread)) : null,
   );
+}
+
+/**
+ * The preference center: one row per workflow, one switch per channel it
+ * uses. view is what client.getPreferences() returns (null while loading);
+ * onToggle(workflow, channel, on) saves a change.
+ */
+export function renderPreferences(el, view, t, { onToggle, error, busy } = {}) {
+  let body;
+  if (!view && error) body = el('div', { class: 'hb-in-state' }, el('p', {}, t.prefsLoadError));
+  else if (!view) body = el('div', { class: 'hb-in-state', 'aria-busy': 'true' }, el('p', {}, t.loading));
+  else {
+    const used = new Set(view.workflows.flatMap((w) => w.channels));
+    const cols = view.channels.filter((c) => used.has(c));
+    if (!view.workflows.length || !cols.length) body = el('div', { class: 'hb-in-state hb-in-state--empty' }, el('p', {}, t.prefsEmpty));
+    else
+      body = el(
+        'table',
+        { class: 'hb-in-prefs' },
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, ''), cols.map((c) => el('th', { key: c, scope: 'col' }, t.channels[c] ?? c)))),
+        el(
+          'tbody',
+          {},
+          view.workflows.map((w) =>
+            el(
+              'tr',
+              { key: w.id, 'data-workflow': w.id },
+              el('th', { scope: 'row' }, el('span', { class: 'hb-in-pref-name' }, w.name), w.critical ? el('span', { class: 'hb-in-pref-note' }, t.alwaysOn) : null),
+              cols.map((c) => {
+                if (!w.channels.includes(c)) return el('td', { key: c }, '');
+                const on = prefersChannel(view, w, c);
+                return el(
+                  'td',
+                  { key: c },
+                  el(
+                    'button',
+                    {
+                      type: 'button',
+                      role: 'switch',
+                      class: `hb-in-switch${on ? ' hb-in-switch--on' : ''}`,
+                      'aria-checked': on ? 'true' : 'false',
+                      'aria-label': `${w.name}: ${t.channels[c] ?? c}`,
+                      disabled: w.critical || busy,
+                      onClick: () => onToggle && onToggle(w, c, !on),
+                    },
+                    el('span', { class: 'hb-in-knob' }),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+      );
+  }
+  return el(
+    'section',
+    { class: 'hb-in hb-in--prefs', 'aria-label': t.prefsTitle },
+    el('header', { class: 'hb-in-head' }, el('h2', { class: 'hb-in-heading' }, t.prefsTitle)),
+    el('p', { class: 'hb-in-intro' }, t.prefsIntro),
+    view && error ? el('p', { class: 'hb-in-error', role: 'alert' }, t.prefsError) : null,
+    body,
+  );
+}
+
+/** The preferences after turning a workflow's channel on or off. */
+export function togglePreference(view, workflow, channel, on) {
+  const p = view.preferences ?? {};
+  const workflows = { ...(p.workflows ?? {}), [workflow.id]: { ...(p.workflows?.[workflow.id] ?? {}), [channel]: on } };
+  return { ...view, preferences: { ...p, workflows } };
 }

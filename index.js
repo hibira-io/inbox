@@ -41,8 +41,8 @@ export function createInbox(options = {}) {
   const host = options.host ?? DEFAULT_HOST;
   const origin = /^https?:\/\//.test(host) ? host : `https://${host}`;
 
-  async function call(method, path, body, query = {}) {
-    const fullPath = `/apps/${encodeURIComponent(appId)}/inbox${path}`;
+  async function call(method, path, body, query = {}, product = 'inbox') {
+    const fullPath = `/apps/${encodeURIComponent(appId)}/${product}${path}`;
     const text = body === undefined ? '' : JSON.stringify(body);
     const params = { ...query, auth_key: key, auth_timestamp: String(Math.floor(Date.now() / 1000)), auth_version: '1.0' };
     if (text) params.body_md5 = createHash('md5').update(text).digest('hex');
@@ -69,6 +69,8 @@ export function createInbox(options = {}) {
   }
 
   const user = (id) => `/users/${encodeURIComponent(id)}/notifications`;
+  const notify = (method, path, body, query) => call(method, path, body, query, 'notify');
+  const notifyUser = (id) => `/users/${encodeURIComponent(id)}`;
 
   return {
     /**
@@ -89,6 +91,38 @@ export function createInbox(options = {}) {
     /** Deletes one notification, or all of the user's when id is omitted. */
     delete(userId, id) {
       return call('DELETE', id ? `${user(userId)}/${encodeURIComponent(id)}` : user(userId));
+    },
+    /**
+     * Starts a notification workflow for users: { users (IDs or
+     * { id, name, email, phone, locale, time_zone, chat_webhook }), data?,
+     * key?, digestKey? }. Returns { runs }.
+     */
+    trigger(workflowId, { users, data, key, digestKey } = {}) {
+      return notify('POST', `/workflows/${encodeURIComponent(workflowId)}/trigger`, { users, data, key, digest_key: digestKey });
+    },
+    /** Cancels a workflow's runs that were triggered with key. */
+    cancel(workflowId, key) {
+      return notify('POST', '/cancel', { workflow: workflowId, key });
+    },
+    /** A workflow user's profile. */
+    getUser(userId) {
+      return notify('GET', notifyUser(userId));
+    },
+    /** Creates or updates a workflow user's profile. */
+    setUser(userId, profile) {
+      return notify('PUT', notifyUser(userId), profile);
+    },
+    /** Deletes a workflow user's profile and preferences. */
+    deleteUser(userId) {
+      return notify('DELETE', notifyUser(userId));
+    },
+    /** A user's preference view: { preferences, workflows, channels }. */
+    getPreferences(userId) {
+      return notify('GET', `${notifyUser(userId)}/preferences`);
+    },
+    /** Merges (or with { replace: true } replaces) a user's preferences. */
+    setPreferences(userId, prefs, { replace = false } = {}) {
+      return notify('PUT', `${notifyUser(userId)}/preferences`, prefs, replace ? { replace: 'true' } : {});
     },
     /** A user token for userId, for the frontend (see signUserToken). */
     userToken(userId, { expiresIn } = {}) {

@@ -148,6 +148,40 @@ client.setStatus('archived'); // '' (inbox), 'unread', 'read', 'archived', 'all'
 Without `pusher` the client refreshes every minute while the page is
 visible (`pollInterval`).
 
+## Notification workflows
+
+A [workflow](https://hibira.io/guides/notify) sends one event to each user
+on the right channels: this inbox, push, email, SMS, Slack or Teams, with
+waits, digests and "only if still unread". Build workflows on the app page
+(Products › Notification workflows) or with the API, then trigger them from
+your server:
+
+```js
+await inbox.trigger('new-comment', {
+  users: [{ id: 'ann', email: 'ann@example.com', name: 'Ann' }],
+  data: { author: 'Bob', text: 'Nice post!', post: 42 },
+  key: 'comment-981', // a retry never notifies twice
+});
+await inbox.cancel('new-comment', 'comment-981');
+```
+
+### Preference center
+
+Users choose which workflows reach them on which channel. The switches
+save at once with the same user token as the inbox:
+
+```jsx
+import { NotificationPreferences } from '@hibira-io/inbox/react'; // or /vue
+
+<NotificationPreferences client={client} locale="ja" />
+```
+
+Workflows marked critical (such as a password reset) show as always on.
+Headless: `client.getPreferences()` and
+`client.setPreferences({ workflows: { weekly: { email: false } } })`; your
+server can do the same per user with `inbox.getPreferences(userId)` and
+`inbox.setPreferences(userId, prefs)`.
+
 ## Options
 
 | `createInboxClient` | |
@@ -179,6 +213,8 @@ message of the app's daily quota.
 ## 中文摘要
 
 `@hibira-io/inbox` 是建立在 Hibira 上的通知中心模組：鈴鐺與未讀數、已讀／未讀、封存、多分頁即時同步，離線使用者自動改用推播。伺服器端呼叫 `inbox.send()` 送出，前端用伺服器簽發的使用者 token 直接讀取自己的通知，不需要自己寫轉接 API。提供 React、Vue、React Native 元件（Flutter 版為 `hibira_inbox` 套件），內建繁中、簡中、日、韓、泰、越與英文介面。
+
+0.2.0 起支援通知工作流程：伺服器用 `inbox.trigger()` 觸發，一次送到 App 內通知、推播、Email、簡訊、Slack 或 Teams；`<NotificationPreferences>` 偏好中心讓使用者自己決定各類通知要從哪裡收到。
 
 ## License
 
