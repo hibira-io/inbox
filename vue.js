@@ -4,9 +4,9 @@
 
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { labelsFor } from './locales.js';
-import { renderBell, renderInbox } from './view.js';
+import { renderBell, renderInbox, renderPreferences, togglePreference } from './view.js';
 
-export { createInboxClient } from './client.js';
+export { createInboxClient, prefersChannel } from './client.js';
 
 function el(tag, props, ...children) {
   const out = {};
@@ -96,5 +96,45 @@ export const NotificationBell = defineComponent({
           : null,
       ]);
     };
+  },
+});
+
+/** The preference center: which workflows reach the user on which channel; changes save at once. */
+export const NotificationPreferences = defineComponent({
+  name: 'NotificationPreferences',
+  props: {
+    client: { type: Object, required: true },
+    locale: { type: String, default: undefined },
+    labels: { type: Object, default: undefined },
+  },
+  setup(props) {
+    const view = shallowRef(null);
+    const error = shallowRef(null);
+    const busy = ref(false);
+    watch(
+      () => props.client,
+      (c) => {
+        view.value = null;
+        c.getPreferences()
+          .then((v) => (view.value = v))
+          .catch((e) => (error.value = e));
+      },
+      { immediate: true },
+    );
+    const onToggle = (w, ch, on) => {
+      const before = view.value;
+      view.value = togglePreference(before, w, ch, on);
+      error.value = null;
+      busy.value = true;
+      props.client
+        .setPreferences({ workflows: { [w.id]: { [ch]: on } } })
+        .then((v) => (view.value = v))
+        .catch((e) => {
+          view.value = before;
+          error.value = e;
+        })
+        .finally(() => (busy.value = false));
+    };
+    return () => renderPreferences(el, view.value, labelsFor(props.locale, props.labels), { onToggle, error: error.value, busy: busy.value });
   },
 });

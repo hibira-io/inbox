@@ -1,12 +1,14 @@
 {
   "name": "@hibira-io/inbox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Drop-in notification inbox on Hibira realtime: bell and feed components for React, Vue and React Native, read/unread and archive, live updates and push to offline users",
   "keywords": [
     "notifications",
     "notification-inbox",
     "in-app-notifications",
     "notification-feed",
+    "notification-workflows",
+    "notification-preferences",
     "bell",
     "inbox",
     "react",

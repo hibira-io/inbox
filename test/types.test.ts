@@ -26,3 +26,12 @@ void NotificationInbox({ client, tabs: ['', 'unread'] });
 void useInboxClient;
 void VueBell;
 void NativeBell({ client, theme: { mode: 'dark', accent: '#f00' } });
+
+// Notification workflows and the preference center.
+void inbox.trigger('new-comment', { users: ['ann', { id: 'bob', email: 'bob@example.com' }], data: { text: 'Hi' }, key: 'c-1', digestKey: 'post-7' });
+void inbox.setPreferences('ann', { workflows: { weekly: { email: false } }, channels: { all: true } });
+// @ts-expect-error unknown channel
+void inbox.setPreferences('ann', { channels: { fax: false } });
+void client.getPreferences().then((v) => v.workflows.map((w) => w.channels));
+import { NotificationPreferences } from '@hibira-io/inbox/react';
+void NotificationPreferences({ client, locale: 'ko', labels: { channels: { email: 'Mail' } } });

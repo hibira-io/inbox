@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import type { InboxClient, InboxClientOptions, InboxState } from './client.js';
 import type { InboxStatus, LabelOverrides, Locale, Notification } from './types.js';
 
-export { createInboxClient } from './client.js';
+export { createInboxClient, prefersChannel } from './client.js';
 export type { InboxClient, InboxClientOptions, InboxState } from './client.js';
 
 export interface InboxViewProps {
@@ -20,3 +20,6 @@ export function useInbox(client: InboxClient): InboxState;
 export function useInboxClient(options: InboxClientOptions & { userKey?: string }): InboxClient | null;
 export function NotificationInbox(props: InboxViewProps): ReactElement;
 export function NotificationBell(props: InboxViewProps & { align?: 'start' | 'end' }): ReactElement;
+
+/** The preference center: one switch per workflow and channel; changes save at once. */
+export function NotificationPreferences(props: { client: InboxClient; locale?: Locale; labels?: LabelOverrides; className?: string }): ReactElement;

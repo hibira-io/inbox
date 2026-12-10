@@ -6,9 +6,9 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { createInboxClient } from './client.js';
 import { labelsFor } from './locales.js';
-import { renderBell, renderInbox } from './view.js';
+import { renderBell, renderInbox, renderPreferences, togglePreference } from './view.js';
 
-export { createInboxClient } from './client.js';
+export { createInboxClient, prefersChannel } from './client.js';
 
 const RENAME = {
   class: 'className',
@@ -97,4 +97,41 @@ export function NotificationBell({ client, locale, labels, onSelect, tabs, align
         )
       : null,
   );
+}
+
+/**
+ * The preference center: which workflows reach the user on which channel.
+ * Changes save at once through client.setPreferences.
+ */
+export function NotificationPreferences({ client, locale, labels, className }) {
+  const [view, setView] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setView(null);
+    client
+      .getPreferences()
+      .then((v) => live && setView(v))
+      .catch((e) => live && setError(e));
+    return () => {
+      live = false;
+    };
+  }, [client]);
+  const onToggle = (w, c, on) => {
+    const before = view;
+    setView(togglePreference(view, w, c, on));
+    setError(null);
+    setBusy(true);
+    client
+      .setPreferences({ workflows: { [w.id]: { [c]: on } } })
+      .then(setView)
+      .catch((e) => {
+        setView(before);
+        setError(e);
+      })
+      .finally(() => setBusy(false));
+  };
+  const out = renderPreferences(el, view, labelsFor(locale, labels), { onToggle, error, busy });
+  return className ? createElement('div', { className }, out) : out;
 }
